@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es" data-estilo="sereno" data-modo="oscuro" data-tema="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dictamen</title>
+  <meta name="theme-color" content="#1a1d18">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icono-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" id="fuentes-estilo" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Manrope:wght@400;500;600;700&display=swap">
+  <script>
+    // Aplica estilo y modo antes de pintar para que no parpadee. "negro" es el oscuro con fondo negro puro (OLED).
+    try {
+      const FUENTES = {
+        sereno: "family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Manrope:wght@400;500;600;700",
+        daylight: "family=Outfit:wght@300;400;500;600",
+        panel: "family=Space+Grotesk:wght@400;500;600;700&family=DotGothic16",
+        gatitos: "family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800",
+        tinta: "family=Montserrat:wght@500;600;700;800&family=Nunito:wght@400;600;700;800",
+      };
+      const a = JSON.parse(localStorage.getItem("dictamen:apariencia") || "{}");
+      const raiz = document.documentElement;
+      const pedido = a.estilo || localStorage.getItem("apps:estilo");
+      const estilo = FUENTES[pedido] ? pedido : "sereno";
+      const modo = a.tema === "claro" || a.tema === "oscuro" || a.tema === "negro" ? a.tema
+        : (matchMedia("(prefers-color-scheme: light)").matches ? "claro" : "oscuro");
+      raiz.dataset.estilo = estilo;
+      raiz.dataset.modo = modo;
+      raiz.dataset.tema = modo === "claro" ? "claro" : "oscuro";
+      document.getElementById("fuentes-estilo").href = "https://fonts.googleapis.com/css2?" + FUENTES[estilo] + "&display=swap";
+      if (a.fondo) document.querySelector('meta[name="theme-color"]').setAttribute("content", a.fondo);
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="css/temas.css?v=0.1.0">
+  <link rel="stylesheet" href="css/temas.css?v=0.1.0">
+  <link rel="stylesheet" href="css/base.css?v=0.1.0">
+  <link rel="stylesheet" href="css/dictamen.css?v=0.1.0">
+  <link rel="stylesheet" href="css/gatitos.css?v=0.1.0">
+</head>
+<body data-vista="dictamenes">
+  <div id="app">
+  <header class="barra">
+    <div class="marca">
+      <span class="marca-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM12 3l-2 2h4z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span>
+      <span class="marca-texto">Dictamen</span>
+    </div>
+    <div class="espaciador"></div>
+    <span id="sin-red" class="sin-red oculto" title="Sin internet: todo sigue funcionando con lo guardado en este dispositivo">Sin internet</span>
+    <button id="boton-sync" class="boton fantasma estado-sync" data-estado="sin-configurar" title="Sincronización">
+      <span class="punto"></span><span class="texto">Sin conectar</span>
+    </button>
+    <button id="boton-ajustes" class="boton boton-icono" title="Ajustes" aria-label="Ajustes">⚙︎</button>
+  </header>
+
+  <nav class="pestanas" id="pestanas" aria-label="Secciones">
+    <button type="button" data-vista="dictamenes"><span class="ico">📄</span><span>Dictámenes</span></button>
+    <button type="button" data-vista="perito"><span class="ico">🪪</span><span>Perito</span></button>
+    <button type="button" data-vista="normas"><span class="ico">⚖️</span><span>Normas</span></button>
+  </nav>
+
+  <main id="principal">
+    <div id="avisos"></div>
+    <section id="vista" aria-live="polite"></section>
+  </main>
+
+  <!-- Ajustes -->
+  <dialog id="dialogo-ajustes">
+    <div class="dialogo-cuerpo">
+      <h2>Ajustes</h2>
+      <div class="ajustes-seccion">
+        <h3>Estilo</h3>
+        <div class="estilos-opciones" id="opciones-estilo"></div>
+      </div>
+      <div class="ajustes-seccion">
+        <h3>Modo <span class="sutil">(en este dispositivo)</span></h3>
+        <div class="segmentado" id="opciones-tema">
+          <button type="button" data-tema="auto">Automático</button>
+          <button type="button" data-tema="claro">Claro</button>
+          <button type="button" data-tema="oscuro">Oscuro</button>
+          <button type="button" data-tema="negro">Negro</button>
+        </div>
+      </div>
+      <div class="ajustes-seccion">
+        <h3>Privacidad</h3>
+        <label class="casilla"><input type="checkbox" id="casilla-discreto"> Modo discreto: en la lista de dictámenes solo se ven iniciales</label>
+        <p class="ayuda">Los datos se cifran (AES-GCM 256) antes de subir a tu repo privado de GitHub. En este dispositivo quedan en el almacenamiento del navegador, protegidos por el bloqueo de tu equipo o celular. Los archivos que exportas (Word, PDF) salen sin cifrar.</p>
+      </div>
+      <div class="ajustes-seccion">
+        <h3>Sincronización</h3>
+        <p class="info-sync" id="info-sync"></p>
+        <div class="botones-fila" id="botones-sync"></div>
+      </div>
+      <div class="ajustes-seccion">
+        <h3>Respaldo</h3>
+        <div class="botones-fila">
+          <button type="button" class="boton" id="boton-exportar">Descargar respaldo cifrado</button>
+          <label class="boton">Restaurar respaldo<input type="file" id="archivo-importar" accept=".json,application/json" hidden></label>
+        </div>
+        <p class="ayuda">El respaldo se cifra con una contraseña que eliges al descargarlo.</p>
+      </div>
+      <p class="ayuda" style="font-size:12px;margin:0">Dictamen · versión <span id="version"></span> · Esta herramienta ayuda a cumplir requisitos formales; no reemplaza tu criterio profesional ni la asesoría jurídica.</p>
+    </div>
+    <div class="dialogo-pie"><button type="button" class="boton primario" data-cerrar>Listo</button></div>
+  </dialog>
+
+  <dialog id="dialogo-conectar">
+    <form method="dialog" id="form-conectar">
+      <div class="dialogo-cuerpo">
+        <h2>Conectar con GitHub</h2>
+        <div class="fila-campos">
+          <label class="campo"><span>Tu usuario de GitHub</span><input type="text" name="usuario" required autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+          <label class="campo"><span>Repo de datos (privado)</span><input type="text" name="repo" required value="dictamen-datos" autocapitalize="off" spellcheck="false"></label>
+        </div>
+        <label class="campo"><span>Token (fine-grained)</span><input type="password" name="token" required autocomplete="off" spellcheck="false">
+          <div class="ayuda">Solo con permiso <b>Contents: Read and write</b> sobre el repo de datos.</div></label>
+        <p class="ayuda" style="font-size:12.5px">Después te pido la contraseña de cifrado.</p>
+        <p class="error-form" id="error-conectar"></p>
+      </div>
+      <div class="dialogo-pie">
+        <button type="button" class="boton" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton primario" value="ok" id="boton-conectar-ok">Conectar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-desbloquear">
+    <form method="dialog" id="form-desbloquear">
+      <div class="dialogo-cuerpo">
+        <h2 id="titulo-contrasena">Escribe tu contraseña de cifrado</h2>
+        <p class="info-sync" id="texto-contrasena"></p>
+        <label class="campo"><span>Contraseña</span><input type="password" name="contrasena" required autocomplete="current-password"></label>
+        <label class="campo oculto" id="repetir-contrasena"><span>Repítela</span><input type="password" name="repetir" autocomplete="new-password"></label>
+        <p class="ayuda" style="font-size:12.5px" id="nota-contrasena">Queda guardada de forma protegida en este dispositivo: no se vuelve a pedir.</p>
+        <p class="error-form" id="error-desbloquear"></p>
+      </div>
+      <div class="dialogo-pie">
+        <button type="button" class="boton" data-cerrar>Ahora no</button>
+        <button type="submit" class="boton primario" value="ok">Continuar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-vista-previa" class="dialogo-ancho">
+    <div class="dialogo-cuerpo"><div class="informe" id="cuerpo-vista-previa"></div></div>
+    <div class="dialogo-pie"><button type="button" class="boton primario" data-cerrar>Cerrar</button></div>
+  </dialog>
+  </div>
+
+  <!-- Lo que se imprime (Guardar como PDF) -->
+  <div id="impresion" class="informe" aria-hidden="true"></div>
+
+  <script type="module" src="js/app.js?v=0.1.0"></script>
+</body>
+</html>

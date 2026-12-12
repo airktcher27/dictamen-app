@@ -1,0 +1,153 @@
+/* ===== Dictamen · estilos propios (editor por pasos, requisitos, informe) ===== */
+
+body[data-vista="editor"] main { max-width: 1120px; }
+.oculto { display: none !important; }
+.sutil { color: var(--texto-3); font-weight: 400; }
+.ayuda { font-size: 13px; color: var(--texto-3); margin: 0 0 10px; }
+.enlace { color: var(--enlace); }
+.texto-alerta { color: var(--riesgo); font-size: 14px; margin: 6px 0; }
+.vacio { color: var(--texto-3); font-size: 14px; margin: 4px 0 10px; }
+.campo textarea, .campo input[type="email"] {
+  width: 100%; font: inherit; color: var(--texto); background: var(--fondo); border: 1px solid var(--borde);
+  border-radius: var(--radio-chico); padding: 8px 10px; line-height: 1.45;
+}
+.campo input[type="email"] { padding: 8px 10px; }
+.campo.ancho { grid-column: 1 / -1; }
+textarea.crece { min-height: 64px; overflow: hidden; }
+.boton[disabled] { opacity: 0.45; cursor: not-allowed; filter: none; }
+
+/* Lista de dictámenes */
+.dic-lista { display: grid; gap: 10px; }
+.dic-tarjeta { display: block; color: inherit; text-decoration: none; transition: border-color 0.15s; }
+.dic-tarjeta:hover { border-color: var(--acento); }
+.dic-tarjeta.archivado { opacity: 0.6; }
+.dic-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dic-titulo { font-family: var(--font-display); font-size: 18px; font-weight: 600; flex: 1 1 200px; }
+.dic-meta { color: var(--texto-2); font-size: 13.5px; margin: 4px 0 10px; }
+.dic-pie { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--texto-3); margin-top: 6px; }
+.pildora.listo { background: color-mix(in srgb, var(--bien) 18%, transparent); border-color: color-mix(in srgb, var(--bien) 45%, transparent); font-weight: 600; }
+.pildora.norma { font-size: 11.5px; font-weight: 500; color: var(--texto-2); background: transparent; }
+.alerta { color: var(--riesgo); font-weight: 600; }
+.cuidado { color: var(--cuidado); font-weight: 600; }
+.progreso { height: 6px; border-radius: 99px; background: var(--superficie-2); overflow: hidden; }
+.progreso i { display: block; height: 100%; background: var(--acento); border-radius: 99px; }
+.aviso { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+
+/* Editor */
+.editor-cabeza { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.editor-titulo { flex: 1 1 200px; font-size: 22px; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor { display: grid; grid-template-columns: 230px 1fr; gap: 18px; align-items: start; }
+.editor-nav { position: sticky; top: 120px; display: flex; flex-direction: column; gap: 4px; }
+.paso {
+  display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 11px; border: 1px solid transparent; border-radius: var(--radio-chico);
+  background: transparent; color: var(--texto); font: inherit; font-size: 14.5px; text-align: left; cursor: pointer; text-decoration: none;
+}
+.paso:hover { background: var(--superficie-2); }
+.paso.actual { background: var(--superficie); border-color: var(--borde); font-weight: 700; }
+.paso .ico { font-size: 16px; }
+.paso-nombre { flex: 1; }
+.paso-estado { min-width: 22px; height: 22px; border-radius: 99px; display: inline-grid; place-items: center; font-size: 12px; font-weight: 700; padding: 0 6px; }
+.paso-estado.ok { color: var(--bien); }
+.paso-estado.falta { background: color-mix(in srgb, var(--riesgo) 16%, transparent); color: var(--riesgo); }
+.sutil-paso { opacity: 0.75; margin-top: 8px; border-top: 1px solid var(--borde); border-radius: 0; padding-top: 12px; }
+.editor-cuerpo { min-width: 0; }
+.bloque { margin-bottom: 14px; }
+.bloque h2 { font-size: 17px; margin: 0 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bloque h3 { font-size: 15px; }
+.pie-paso { display: flex; justify-content: flex-end; margin: 8px 0 30px; }
+
+/* Listas editables */
+.lista-editable { display: grid; gap: 10px; }
+.fila-lista { position: relative; border: 1px solid var(--borde); border-radius: var(--radio-chico); padding: 12px 40px 2px 12px; background: var(--fondo); }
+.fila-campos-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 10px; }
+.fila-campos-lista .campo input, .fila-campos-lista .campo select { width: 100%; }
+.fila-resumen { font-size: 13px; margin: -4px 0 8px; }
+.quitar { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border: 0; border-radius: 99px; background: transparent; color: var(--texto-3); font-size: 20px; cursor: pointer; }
+.quitar:hover { background: var(--superficie-2); color: var(--riesgo); }
+.lista-editable > .boton { justify-self: start; }
+
+/* Opciones de radio como botones */
+.radios { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.radio { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--borde); border-radius: 999px; padding: 6px 13px; cursor: pointer; font-size: 14px; }
+.radio.marcado { border-color: var(--acento); background: var(--acento-suave); font-weight: 600; }
+.radio input { accent-color: var(--acento); }
+.casilla { align-items: flex-start; }
+.casilla input { margin-top: 3px; accent-color: var(--acento); }
+
+/* Texto de la norma desplegable */
+.norma-texto { font-size: 13px; color: var(--texto-2); margin: 4px 0 10px; }
+.norma-texto summary { cursor: pointer; color: var(--enlace); font-weight: 600; }
+.norma-texto p { margin: 6px 0; line-height: 1.5; }
+
+/* Barra de requisitos fija abajo */
+.barra-requisitos {
+  position: sticky; bottom: 12px; z-index: 8; display: flex; align-items: center; gap: 10px; margin-top: 10px;
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: 999px; padding: 8px 10px 8px 16px; font-size: 14px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+}
+.barra-requisitos span:nth-child(2) { flex: 1; }
+.punto-req { width: 10px; height: 10px; border-radius: 99px; flex: none; }
+.punto-req.falta { background: var(--riesgo); }
+.punto-req.ok { background: var(--bien); }
+
+/* Lista de requisitos */
+.requisitos { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; }
+.requisitos li { display: flex; align-items: flex-start; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--borde); }
+.requisitos li:last-child { border-bottom: 0; }
+.marca-req { flex: none; width: 22px; height: 22px; border-radius: 99px; display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+.requisitos .ok .marca-req { color: var(--bien); background: color-mix(in srgb, var(--bien) 14%, transparent); }
+.requisitos .falta .marca-req { color: var(--riesgo); background: color-mix(in srgb, var(--riesgo) 14%, transparent); }
+.requisitos .opcional .marca-req { color: var(--texto-3); }
+.req-cuerpo { flex: 1; min-width: 0; font-size: 14px; }
+.req-titulo { font-weight: 600; }
+.req-falta { color: var(--riesgo); font-size: 13.5px; margin-top: 2px; }
+.requisitos .ok .req-titulo { font-weight: 500; color: var(--texto-2); }
+.exportar.listo { border-color: color-mix(in srgb, var(--bien) 55%, var(--borde)); }
+
+/* Normas */
+.normas p, .normas li { line-height: 1.55; font-size: 14.5px; }
+.normas ol { padding-left: 22px; }
+.normas h3 { margin: 14px 0 4px; }
+
+/* Vista previa e impresión del informe: siempre en papel blanco */
+.dialogo-ancho { width: min(920px, 96vw); }
+.dialogo-ancho .dialogo-cuerpo { max-height: 78vh; overflow: auto; background: #e9e9e6; }
+.marca-agua { font-size: 12px; color: #666; text-align: center; margin-bottom: 8px; }
+.informe { font-family: Arial, Helvetica, sans-serif; color: #111; font-size: 11pt; line-height: 1.45; }
+#cuerpo-vista-previa .informe-hoja, #cuerpo-vista-previa > :not(.marca-agua) { }
+#cuerpo-vista-previa { }
+.dialogo-ancho .informe { background: #fff; padding: 32px 40px; border-radius: 4px; box-shadow: 0 2px 10px rgb(0 0 0 / 0.1); }
+.informe h1 { font-size: 13pt; margin: 18px 0 8px; font-family: Arial, Helvetica, sans-serif; }
+.informe h2 { font-size: 11.5pt; margin: 12px 0 6px; font-family: Arial, Helvetica, sans-serif; }
+.informe p { margin: 0 0 8px; text-align: justify; }
+.informe .inf-titulo { text-align: center; font-size: 15pt; font-weight: 700; margin: 0 0 4px; }
+.informe .inf-subtitulo { text-align: center; color: #333; margin-bottom: 16px; }
+.informe table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 10pt; }
+.informe th, .informe td { border: 1px solid #999; padding: 4px 6px; vertical-align: top; text-align: left; }
+.informe th { background: #eee; }
+.informe .inf-campos td:first-child { width: 32%; font-weight: 700; background: #f5f5f5; }
+.informe .inf-firma { margin-top: 40px; }
+.informe .inf-linea { border-top: 1px solid #111; width: 280px; margin: 50px 0 4px; }
+.informe ul, .informe ol { margin: 0 0 8px; padding-left: 22px; }
+#impresion { display: none; }
+
+@media print {
+  @page { size: letter; margin: 2.5cm 2.5cm; }
+  body.imprimiendo #app, body.imprimiendo .toast { display: none !important; }
+  body.imprimiendo { background: #fff !important; }
+  body.imprimiendo #impresion { display: block; }
+  .informe .inf-salto { page-break-before: always; }
+  .informe h1, .informe h2 { page-break-after: avoid; }
+  .informe tr { page-break-inside: avoid; }
+}
+
+/* Celular */
+@media (max-width: 860px) {
+  .editor { grid-template-columns: 1fr; }
+  .editor-nav { position: static; flex-direction: row; overflow-x: auto; gap: 4px; padding-bottom: 4px; scrollbar-width: none; }
+  .editor-nav .paso { flex: none; width: auto; padding: 7px 10px; font-size: 13px; }
+  .editor-nav .paso .paso-nombre { flex: none; }
+  .sutil-paso { margin-top: 0; border-top: 0; border-left: 1px solid var(--borde); padding-top: 7px; }
+  .barra-requisitos { bottom: calc(76px + env(safe-area-inset-bottom)); border-radius: var(--radio); }
+  .dialogo-ancho .informe { padding: 18px 14px; }
+}
