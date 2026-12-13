@@ -1,8 +1,11 @@
 // Dictamen · service worker: la app abre sin internet. Los datos viven en IndexedDB, no aquí.
-const VERSION = "dictamen-v0.1.0";
+const VERSION = "dictamen-v0.2.0";
 const ARCHIVOS = [
   "./", "index.html", "manifest.webmanifest",
   "css/temas.css", "css/base.css", "css/dictamen.css", "css/gatitos.css",
+  "css/fuentes-sobrio.css", "css/movimiento.css", "js/apariencia.js", "js/movimiento.js",
+  "fuentes/plus-jakarta-sans-latin-wght-normal.woff2", "fuentes/plus-jakarta-sans-latin-wght-italic.woff2",
+  "fuentes/plus-jakarta-sans-latin-ext-wght-normal.woff2", "fuentes/plus-jakarta-sans-latin-ext-wght-italic.woff2",
   "img/icono.svg", "img/icono-192.png", "img/icono-512.png", "img/icono-maskable.png",
   "img/gatos/bolsa-sticker.webp", "img/gatos/frasco-sticker.webp",
   "js/app.js", "js/nucleo.js", "js/normas.js", "js/modelo.js", "js/validar.js", "js/informe.js", "js/zip.js", "js/docx.js",

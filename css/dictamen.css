@@ -18,7 +18,11 @@ textarea.crece { min-height: 64px; overflow: hidden; }
 
 /* Lista de dictámenes */
 .dic-lista { display: grid; gap: 10px; }
-.dic-tarjeta { display: block; color: inherit; text-decoration: none; transition: border-color 0.15s; }
+.dic-tarjeta { display: block; color: inherit; text-decoration: none; }
+/* Con mv-vivo (base común) se suma el borde a sus transiciones de levantar y presionar. */
+.dic-tarjeta.mv-vivo {
+  transition: border-color 0.15s, translate var(--dur-3) var(--ease-resorte), scale var(--dur-1) var(--ease-salida), box-shadow var(--dur-2) ease;
+}
 .dic-tarjeta:hover { border-color: var(--acento); }
 .dic-tarjeta.archivado { opacity: 0.6; }
 .dic-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -133,7 +137,7 @@ textarea.crece { min-height: 64px; overflow: hidden; }
 
 @media print {
   @page { size: letter; margin: 2.5cm 2.5cm; }
-  body.imprimiendo #app, body.imprimiendo .toast { display: none !important; }
+  body.imprimiendo #app, body.imprimiendo .toast, .mv-progreso, .mv-arriba { display: none !important; }
   body.imprimiendo { background: #fff !important; }
   body.imprimiendo #impresion { display: block; }
   .informe .inf-salto { page-break-before: always; }
@@ -151,3 +155,15 @@ textarea.crece { min-height: 64px; overflow: hidden; }
   .barra-requisitos { bottom: calc(76px + env(safe-area-inset-bottom)); border-radius: var(--radio); }
   .dialogo-ancho .informe { padding: 18px 14px; }
 }
+
+/* ===== Tema Sobrio y movimiento (base común diseno-apps) ===== */
+/* 12. Check que se dibuja: en la barra de requisitos y en el botón de sincronizar. */
+.check-req { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--bien); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.estado-sync .check-sync { display: none; }
+.estado-sync[data-estado="sincronizado"] .punto { display: none; }
+.estado-sync[data-estado="sincronizado"] .check-sync { display: inline-flex; }
+.check-sync svg { width: 14px; height: 14px; fill: none; stroke: var(--bien); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+/* S7. Volver arriba: por encima de la barra de requisitos del editor. */
+body[data-vista="editor"] { --mv-arriba-alto: 64px; }
+@media (max-width: 760px) { body { --mv-arriba-alto: 64px; } }
+@media (max-width: 860px) { body[data-vista="editor"] { --mv-arriba-alto: 132px; } }

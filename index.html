@@ -20,45 +20,52 @@
         panel: "family=Space+Grotesk:wght@400;500;600;700&family=DotGothic16",
         gatitos: "family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800",
         tinta: "family=Montserrat:wght@500;600;700;800&family=Nunito:wght@400;600;700;800",
+        sobrio: "", // Sobrio trae su fuente dentro de la app (css/fuentes-sobrio.css)
       };
       const a = JSON.parse(localStorage.getItem("dictamen:apariencia") || "{}");
       const raiz = document.documentElement;
       const pedido = a.estilo || localStorage.getItem("apps:estilo");
-      const estilo = FUENTES[pedido] ? pedido : "sereno";
+      const estilo = Object.prototype.hasOwnProperty.call(FUENTES, pedido) ? pedido : "sereno";
       const modo = a.tema === "claro" || a.tema === "oscuro" || a.tema === "negro" ? a.tema
         : (matchMedia("(prefers-color-scheme: light)").matches ? "claro" : "oscuro");
       raiz.dataset.estilo = estilo;
       raiz.dataset.modo = modo;
       raiz.dataset.tema = modo === "claro" ? "claro" : "oscuro";
-      document.getElementById("fuentes-estilo").href = "https://fonts.googleapis.com/css2?" + FUENTES[estilo] + "&display=swap";
+      const enlace = document.getElementById("fuentes-estilo");
+      if (FUENTES[estilo]) enlace.href = "https://fonts.googleapis.com/css2?" + FUENTES[estilo] + "&display=swap";
+      else enlace.removeAttribute("href");
       if (a.fondo) document.querySelector('meta[name="theme-color"]').setAttribute("content", a.fondo);
     } catch {}
   </script>
-  <link rel="stylesheet" href="css/temas.css?v=0.1.0">
-  <link rel="stylesheet" href="css/temas.css?v=0.1.0">
-  <link rel="stylesheet" href="css/base.css?v=0.1.0">
-  <link rel="stylesheet" href="css/dictamen.css?v=0.1.0">
-  <link rel="stylesheet" href="css/gatitos.css?v=0.1.0">
+  <script src="js/apariencia.js?v=0.2.0"></script>
+  <link rel="stylesheet" href="css/temas.css?v=0.2.0">
+  <link rel="stylesheet" href="css/fuentes-sobrio.css?v=0.2.0">
+  <link rel="stylesheet" href="css/movimiento.css?v=0.2.0">
+  <link rel="stylesheet" href="css/base.css?v=0.2.0">
+  <link rel="stylesheet" href="css/dictamen.css?v=0.2.0">
+  <link rel="stylesheet" href="css/gatitos.css?v=0.2.0">
+  <script src="js/movimiento.js?v=0.2.0" defer></script>
 </head>
 <body data-vista="dictamenes">
+  <div class="mv-progreso" aria-hidden="true"></div>
   <div id="app">
-  <header class="barra">
+  <header class="barra mv-vt-cabecera">
     <div class="marca">
       <span class="marca-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM12 3l-2 2h4z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span>
       <span class="marca-texto">Dictamen</span>
     </div>
     <div class="espaciador"></div>
     <span id="sin-red" class="sin-red oculto" title="Sin internet: todo sigue funcionando con lo guardado en este dispositivo">Sin internet</span>
-    <button id="boton-sync" class="boton fantasma estado-sync" data-estado="sin-configurar" title="Sincronización">
-      <span class="punto"></span><span class="texto">Sin conectar</span>
+    <button id="boton-sync" class="boton mv-presiona fantasma estado-sync" data-estado="sin-configurar" title="Sincronización">
+      <span class="punto"></span><span class="check-sync" aria-hidden="true"></span><span class="texto">Sin conectar</span>
     </button>
-    <button id="boton-ajustes" class="boton boton-icono" title="Ajustes" aria-label="Ajustes">⚙︎</button>
+    <button id="boton-ajustes" class="boton mv-presiona boton-icono" title="Ajustes" aria-label="Ajustes">⚙︎</button>
   </header>
 
-  <nav class="pestanas" id="pestanas" aria-label="Secciones">
-    <button type="button" data-vista="dictamenes"><span class="ico">📄</span><span>Dictámenes</span></button>
-    <button type="button" data-vista="perito"><span class="ico">🪪</span><span>Perito</span></button>
-    <button type="button" data-vista="normas"><span class="ico">⚖️</span><span>Normas</span></button>
+  <nav class="pestanas mv-vt-barra" id="pestanas" aria-label="Secciones">
+    <button type="button" class="mv-presiona" data-vista="dictamenes"><span class="ico">📄</span><span>Dictámenes</span></button>
+    <button type="button" class="mv-presiona" data-vista="perito"><span class="ico">🪪</span><span>Perito</span></button>
+    <button type="button" class="mv-presiona" data-vista="normas"><span class="ico">⚖️</span><span>Normas</span></button>
   </nav>
 
   <main id="principal">
@@ -67,7 +74,7 @@
   </main>
 
   <!-- Ajustes -->
-  <dialog id="dialogo-ajustes">
+  <dialog id="dialogo-ajustes" class="mv-dialogo">
     <div class="dialogo-cuerpo">
       <h2>Ajustes</h2>
       <div class="ajustes-seccion">
@@ -83,6 +90,15 @@
           <button type="button" data-tema="negro">Negro</button>
         </div>
       </div>
+      <div class="ajustes-seccion oculto" id="fila-tono">
+        <h3>Tono <span class="sutil">(de Sobrio)</span></h3>
+        <div id="opciones-tono"></div>
+      </div>
+      <div class="ajustes-seccion">
+        <h3>Movimiento</h3>
+        <div id="opciones-movimiento"></div>
+        <p class="ap-ayuda">Suave deja solo fundidos. Apagado quita todo el movimiento en todas tus apps de este equipo.</p>
+      </div>
       <div class="ajustes-seccion">
         <h3>Privacidad</h3>
         <label class="casilla"><input type="checkbox" id="casilla-discreto"> Modo discreto: en la lista de dictámenes solo se ven iniciales</label>
@@ -96,17 +112,17 @@
       <div class="ajustes-seccion">
         <h3>Respaldo</h3>
         <div class="botones-fila">
-          <button type="button" class="boton" id="boton-exportar">Descargar respaldo cifrado</button>
-          <label class="boton">Restaurar respaldo<input type="file" id="archivo-importar" accept=".json,application/json" hidden></label>
+          <button type="button" class="boton mv-presiona" id="boton-exportar">Descargar respaldo cifrado</button>
+          <label class="boton mv-presiona">Restaurar respaldo<input type="file" id="archivo-importar" accept=".json,application/json" hidden></label>
         </div>
         <p class="ayuda">El respaldo se cifra con una contraseña que eliges al descargarlo.</p>
       </div>
       <p class="ayuda" style="font-size:12px;margin:0">Dictamen · versión <span id="version"></span> · Esta herramienta ayuda a cumplir requisitos formales; no reemplaza tu criterio profesional ni la asesoría jurídica.</p>
     </div>
-    <div class="dialogo-pie"><button type="button" class="boton primario" data-cerrar>Listo</button></div>
+    <div class="dialogo-pie"><button type="button" class="boton mv-presiona primario" data-cerrar>Listo</button></div>
   </dialog>
 
-  <dialog id="dialogo-conectar">
+  <dialog id="dialogo-conectar" class="mv-dialogo">
     <form method="dialog" id="form-conectar">
       <div class="dialogo-cuerpo">
         <h2>Conectar con GitHub</h2>
@@ -120,13 +136,13 @@
         <p class="error-form" id="error-conectar"></p>
       </div>
       <div class="dialogo-pie">
-        <button type="button" class="boton" data-cerrar>Cancelar</button>
-        <button type="submit" class="boton primario" value="ok" id="boton-conectar-ok">Conectar</button>
+        <button type="button" class="boton mv-presiona" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton mv-presiona primario" value="ok" id="boton-conectar-ok">Conectar</button>
       </div>
     </form>
   </dialog>
 
-  <dialog id="dialogo-desbloquear">
+  <dialog id="dialogo-desbloquear" class="mv-dialogo">
     <form method="dialog" id="form-desbloquear">
       <div class="dialogo-cuerpo">
         <h2 id="titulo-contrasena">Escribe tu contraseña de cifrado</h2>
@@ -137,21 +153,22 @@
         <p class="error-form" id="error-desbloquear"></p>
       </div>
       <div class="dialogo-pie">
-        <button type="button" class="boton" data-cerrar>Ahora no</button>
-        <button type="submit" class="boton primario" value="ok">Continuar</button>
+        <button type="button" class="boton mv-presiona" data-cerrar>Ahora no</button>
+        <button type="submit" class="boton mv-presiona primario" value="ok">Continuar</button>
       </div>
     </form>
   </dialog>
 
-  <dialog id="dialogo-vista-previa" class="dialogo-ancho">
-    <div class="dialogo-cuerpo"><div class="informe" id="cuerpo-vista-previa"></div></div>
-    <div class="dialogo-pie"><button type="button" class="boton primario" data-cerrar>Cerrar</button></div>
+  <dialog id="dialogo-vista-previa" class="dialogo-ancho mv-dialogo">
+    <div class="dialogo-cuerpo" id="panel-vista-previa"><div class="mv-progreso" data-mv-de="#panel-vista-previa" aria-hidden="true"></div><div class="informe" id="cuerpo-vista-previa"></div></div>
+    <div class="dialogo-pie"><button type="button" class="boton mv-presiona primario" data-cerrar>Cerrar</button></div>
   </dialog>
   </div>
+  <button class="mv-arriba" type="button" aria-label="Volver arriba">↑</button>
 
   <!-- Lo que se imprime (Guardar como PDF) -->
   <div id="impresion" class="informe" aria-hidden="true"></div>
 
-  <script type="module" src="js/app.js?v=0.1.0"></script>
+  <script type="module" src="js/app.js?v=0.2.0"></script>
 </body>
 </html>

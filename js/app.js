@@ -26,6 +26,9 @@ const ESTILOS = [
   { id: "tinta", nombre: "Tinta", muestra: ["#ffffff", "#111111", "#e4e3de", "#111111"], letra: "Montserrat, Nunito, sans-serif", peso: 800,
     fuentes: "family=Montserrat:wght@500;600;700;800&family=Nunito:wght@400;600;700;800" },
 ];
+// Sobrio viene de la base común (js/apariencia.js); su fuente va dentro de la app, no en Google Fonts.
+if (window.Apariencia?.ESTILO_SOBRIO) ESTILOS.push(window.Apariencia.ESTILO_SOBRIO);
+const Mv = () => window.Movimiento || null;
 function estiloCompartido() {
   try { const e = localStorage.getItem("apps:estilo"); if (ESTILOS.some((x) => x.id === e)) return e; } catch {}
   return "sereno";
@@ -84,9 +87,13 @@ function aplicarApariencia() {
   raiz.dataset.estilo = estilo.id;
   raiz.dataset.modo = modo;
   raiz.dataset.tema = modo === "claro" ? "claro" : "oscuro";
-  const href = `https://fonts.googleapis.com/css2?${estilo.fuentes}&display=swap`;
   const enlace = $("#fuentes-estilo");
-  if (enlace && enlace.href !== href) enlace.href = href;
+  if (enlace) {
+    if (estilo.fuentes) {
+      const href = `https://fonts.googleapis.com/css2?${estilo.fuentes}&display=swap`;
+      if (enlace.href !== href) enlace.href = href;
+    } else enlace.removeAttribute("href");
+  }
   const fondo = getComputedStyle(raiz).getPropertyValue("--bg").trim() || "#1a1d18";
   $('meta[name="theme-color"]').setAttribute("content", fondo);
   try {
@@ -129,12 +136,30 @@ function ir(hash) {
   if (location.hash !== `#${hash}`) location.hash = hash;
   else { leerHash(); pintarTodo(); }
 }
-window.addEventListener("hashchange", () => { if (temporizadorGuardar) guardar(); leerHash(); pintarTodo(); scrollTo({ top: 0 }); });
+// Orden para saber si un cambio de vista va hacia adelante o hacia atrás (efecto 4).
+function posicionVista() {
+  if (vista === "editor") return 10 + Math.max(0, PASOS.findIndex((p) => p.id === paso));
+  return VISTAS.indexOf(vista);
+}
+window.addEventListener("hashchange", () => {
+  if (temporizadorGuardar) guardar();
+  const antes = posicionVista();
+  const cambiar = () => { leerHash(); pintarTodo(); scrollTo({ top: 0 }); };
+  const mv = Mv();
+  if (!mv) { cambiar(); return; }
+  // Se calcula la dirección leyendo el hash nuevo sin pintar todavía.
+  const [vistaAntes, dicAntes, pasoAntes] = [vista, dicId, paso];
+  leerHash();
+  const despues = posicionVista();
+  [vista, dicId, paso] = [vistaAntes, dicAntes, pasoAntes];
+  mv.transicion(cambiar, despues < antes ? { direccion: "atras" } : undefined);
+});
 $("#pestanas").addEventListener("click", (e) => { const b = e.target.closest("[data-vista]"); if (b) ir(b.dataset.vista); });
 
 const dicActual = () => D().dictamenes.find((x) => x.id === dicId) || null;
 const pasosDe = (dic) => PASOS.filter((p) => !p.soloPenal || leyDe(dic) === "906");
 
+let primeraPintura = true; // la entrada escalonada (efecto 1) solo al abrir la app
 function pintarTodo() {
   document.body.dataset.vista = vista;
   for (const b of $$("#pestanas [data-vista]")) b.setAttribute("aria-current", String(b.dataset.vista === vista || (vista === "editor" && b.dataset.vista === "dictamenes")));
@@ -144,6 +169,7 @@ function pintarTodo() {
   else if (vista === "normas") v.innerHTML = vistaNormas();
   else v.innerHTML = vistaLista();
   ajustarAreas();
+  primeraPintura = false;
 }
 
 // ---------- rutas de datos: "dic.secciones.objeto", "perito.nombre", "datos.ajustes.discreto" ----------
@@ -186,7 +212,7 @@ function opcionesRadio(ruta, opciones) {
 // Lista editable de objetos: cada fila es una tarjeta con sus campos.
 function lista(ruta, campos, { agregar = "+ Agregar", vacio = "", resumen = null } = {}) {
   const items = leer(ruta) || [];
-  const filas = items.map((it, i) => `<div class="fila-lista">
+  const filas = items.map((it, i) => `<div class="fila-lista mv-aparece">
       <div class="fila-campos-lista">${campos.map((c) => {
         const v = it[c.c] ?? "";
         const attrs = `data-lista="${ruta}" data-i="${i}" data-c="${c.c}"`;
@@ -196,13 +222,13 @@ function lista(ruta, campos, { agregar = "+ Agregar", vacio = "", resumen = null
         return `<label class="campo${c.ancho ? " ancho" : ""}"><span>${c.t}</span><input type="${c.tipo || "text"}" ${attrs} value="${escapar(v)}" autocomplete="off"${c.ph ? ` placeholder="${escapar(c.ph)}"` : ""}></label>`;
       }).join("")}</div>
       ${resumen ? `<div class="fila-resumen">${resumen(it)}</div>` : ""}
-      <button type="button" class="quitar" data-quitar="${ruta}" data-i="${i}" title="Quitar" aria-label="Quitar">×</button>
+      <button type="button" class="quitar mv-presiona" data-quitar="${ruta}" data-i="${i}" title="Quitar" aria-label="Quitar">×</button>
     </div>`).join("");
   return `<div class="lista-editable">${filas || (vacio ? `<p class="vacio">${vacio}</p>` : "")}
-    <button type="button" class="boton" data-agregar="${ruta}">${agregar}</button></div>`;
+    <button type="button" class="boton mv-presiona" data-agregar="${ruta}">${agregar}</button></div>`;
 }
 const bloque = (titulo, contenido, { id = "", ayuda = "", norma = "" } = {}) =>
-  `<section class="tarjeta bloque"${id ? ` id="${id}"` : ""}><h2>${titulo}${norma ? ` <span class="pildora norma">${norma}</span>` : ""}</h2>${ayuda ? `<p class="ayuda">${ayuda}</p>` : ""}${contenido}</section>`;
+  `<section class="tarjeta bloque mv-aparece"${id ? ` id="${id}"` : ""}><h2>${titulo}${norma ? ` <span class="pildora norma">${norma}</span>` : ""}</h2>${ayuda ? `<p class="ayuda">${ayuda}</p>` : ""}${contenido}</section>`;
 
 // ---------- lista de dictámenes ----------
 const ESTADOS_DIC = [{ v: "borrador", t: "En elaboración" }, { v: "entregado", t: "Entregado" }, { v: "archivado", t: "Archivado" }];
@@ -214,13 +240,14 @@ function nombreDic(dic) {
 function vistaLista() {
   const discreto = D().ajustes.discreto;
   const dics = [...D().dictamenes].sort((a, b) => (a.estado === "archivado") - (b.estado === "archivado") || String(b.fecha).localeCompare(String(a.fecha)));
-  const tarjetas = dics.map((dic) => {
+  const entra = (i) => (primeraPintura ? ` mv-entra" style="--i:${i}` : "");
+  const tarjetas = dics.map((dic, i) => {
     const r = revisar(D(), dic);
     const bloq = r.requisitos.filter((x) => x.bloquea);
     const ok = bloq.filter((x) => x.ok).length;
     const evaluado = dic.evaluado?.nombre ? (discreto || dic.seudonimo ? iniciales(dic.evaluado.nombre) : dic.evaluado.nombre) : "";
     const entrega = fechaValida(dic.entrega) && dic.estado === "borrador" ? diasEntre(hoyISO(), dic.entrega) : null;
-    return `<a class="tarjeta dic-tarjeta${dic.estado === "archivado" ? " archivado" : ""}" href="#d=${dic.id}">
+    return `<a class="tarjeta dic-tarjeta mv-vivo${dic.estado === "archivado" ? " archivado" : ""}${entra(i + 1)}" href="#d=${dic.id}">
       <div class="dic-cabeza"><span class="dic-titulo">${escapar(nombreDic(dic))}</span>
         <span class="pildora">${escapar(nombreProceso(dic))}</span>
         ${dic.estado !== "borrador" ? `<span class="pildora">${escapar(ESTADOS_DIC.find((x) => x.v === dic.estado)?.t || "")}</span>` : r.listo ? `<span class="pildora listo">Listo para exportar</span>` : ""}</div>
@@ -230,10 +257,10 @@ function vistaLista() {
     </a>`;
   }).join("");
   const peritoVacio = !lleno(D().perito.nombre);
-  return `<div class="vista-cabeza"><h1>Dictámenes</h1><button class="boton primario" data-accion="nuevo">+ Nuevo dictamen</button></div>
+  return `<div class="vista-cabeza${entra(0)}"><h1>Dictámenes</h1><button class="boton mv-presiona primario" data-accion="nuevo">+ Nuevo dictamen</button></div>
     <p class="sub-vista">Una plantilla guiada que no deja exportar hasta cumplir el artículo 226 del Código General del Proceso${D().dictamenes.some((x) => leyDe(x) === "906") ? " y, en penal, la Ley 906" : ""}.</p>
-    ${peritoVacio ? `<div class="aviso"><p>Empieza por tu perfil de perito: tus datos, soportes, publicaciones y casos se usan en todos los dictámenes.</p><button class="boton" data-vista-ir="perito">Ir a Perito</button></div>` : ""}
-    ${tarjetas ? `<div class="dic-lista">${tarjetas}</div>` : `<div class="tarjeta vacio-grande"><p>Aún no tienes dictámenes.</p><p class="ayuda">Cada dictamen tiene pasos: caso, método, informe, documentos y declaraciones. Al final revisas y exportas a Word o PDF.</p><button class="boton primario" data-accion="nuevo">Crear el primero</button></div>`}`;
+    ${peritoVacio ? `<div class="aviso"><p>Empieza por tu perfil de perito: tus datos, soportes, publicaciones y casos se usan en todos los dictámenes.</p><button class="boton mv-presiona" data-vista-ir="perito">Ir a Perito</button></div>` : ""}
+    ${tarjetas ? `<div class="dic-lista">${tarjetas}</div>` : `<div class="tarjeta vacio-grande${entra(1)}"><p>Aún no tienes dictámenes.</p><p class="ayuda">Cada dictamen tiene pasos: caso, método, informe, documentos y declaraciones. Al final revisas y exportas a Word o PDF.</p><button class="boton mv-presiona primario" data-accion="nuevo">Crear el primero</button></div>`}`;
 }
 
 // ---------- editor ----------
@@ -253,14 +280,14 @@ function vistaEditor() {
   if (!pasos.some((p) => p.id === paso)) paso = "caso";
   const nav = pasos.map((p) => {
     const n = p.id === "revisar" ? r.requisitos.filter((x) => x.bloquea && !x.ok).length : pendientes[p.id] || 0;
-    return `<button type="button" class="paso${p.id === paso ? " actual" : ""}" data-paso="${p.id}"><span class="ico">${p.ico}</span><span class="paso-nombre">${p.nombre}</span>
+    return `<button type="button" class="paso mv-presiona${p.id === paso ? " actual" : ""}" data-paso="${p.id}"><span class="ico">${p.ico}</span><span class="paso-nombre">${p.nombre}</span>
       <span class="paso-estado ${n ? "falta" : "ok"}" data-estado-paso="${p.id}">${n ? n : "✓"}</span></button>`;
   }).join("");
   const faltaPerito = pendientes.perito || 0;
   return `<div class="editor-cabeza">
-      <a class="boton fantasma" href="#dictamenes">← Dictámenes</a>
+      <a class="boton mv-presiona fantasma" href="#dictamenes">← Dictámenes</a>
       <h1 class="editor-titulo">${escapar(nombreDic(dic))}</h1>
-      <button class="boton" data-accion="vista-previa">Vista previa</button>
+      <button class="boton mv-presiona" data-accion="vista-previa">Vista previa</button>
     </div>
     <div class="editor">
       <nav class="editor-nav" aria-label="Pasos">${nav}
@@ -270,11 +297,17 @@ function vistaEditor() {
     </div>
     <div class="barra-requisitos" id="barra-requisitos">${barraRequisitos(r)}</div>`;
 }
+// Check que se dibuja (efecto 12) cuando el dictamen ya cumple los requisitos.
+// Se dibuja solo al pasar de «faltan» a «cumple» (o al abrir un dictamen que ya cumple), no con cada repintado.
+const checkSvg = (animar) => `<svg class="check-req" viewBox="0 0 24 24" aria-hidden="true"><path${animar ? ` class="mv-trazo" pathLength="1"` : ""} d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+let ultimaBarra = { dic: null, listo: false };
 function barraRequisitos(r) {
   const faltan = r.requisitos.filter((x) => x.bloquea && !x.ok).length;
+  const animar = !(ultimaBarra.dic === dicId && ultimaBarra.listo);
+  ultimaBarra = { dic: dicId, listo: !faltan };
   return faltan
-    ? `<span class="punto-req falta"></span><span>Faltan <b>${faltan}</b> requisito${faltan === 1 ? "" : "s"} para exportar</span><button class="boton boton-chico" data-paso="revisar">Ver</button>`
-    : `<span class="punto-req ok"></span><span>Cumple los requisitos. Ya puedes exportar.</span><button class="boton boton-chico primario" data-paso="revisar">Exportar</button>`;
+    ? `<span class="punto-req falta"></span><span>Faltan <b>${faltan}</b> requisito${faltan === 1 ? "" : "s"} para exportar</span><button class="boton mv-presiona boton-chico" data-paso="revisar">Ver</button>`
+    : `${checkSvg(animar)}<span>Cumple los requisitos. Ya puedes exportar.</span><button class="boton mv-presiona boton-chico primario" data-paso="revisar">Exportar</button>`;
 }
 // Refresca contadores sin volver a pintar el formulario (para no perder el foco mientras escribes).
 function refrescarEstado() {
@@ -289,7 +322,9 @@ function refrescarEstado() {
     el.className = `paso-estado ${n ? "falta" : "ok"}`;
   }
   const barra = $("#barra-requisitos");
-  if (barra) barra.innerHTML = barraRequisitos(r);
+  // Solo se repinta si cambió, para que el check no se vuelva a dibujar con cada tecla.
+  const html = barraRequisitos(r);
+  if (barra && barra.dataset.html !== html) { barra.innerHTML = html; barra.dataset.html = html; }
   const t = $(".editor-titulo");
   if (t) t.textContent = nombreDic(dic);
 }
@@ -309,7 +344,7 @@ const siguiente = (dic) => {
   const pasos = pasosDe(dic);
   const i = pasos.findIndex((p) => p.id === paso);
   const s = pasos[i + 1];
-  return s ? `<div class="pie-paso"><button class="boton primario" data-paso="${s.id}">Siguiente: ${s.nombre} →</button></div>` : "";
+  return s ? `<div class="pie-paso"><button class="boton mv-presiona primario" data-paso="${s.id}">Siguiente: ${s.nombre} →</button></div>` : "";
 };
 const ayudaSeccion = (id) => SECCIONES.find((x) => x.id === id)?.ayuda || "";
 const tituloSeccion = (id) => SECCIONES.find((x) => x.id === id)?.titulo || id;
@@ -448,32 +483,32 @@ function pasoRevisar(dic, r) {
     if (!reqs.length) return "";
     const ok = reqs.filter((x) => x.ok).length;
     return `<section class="tarjeta bloque"><h2>${titulo} <span class="pildora${ok === reqs.length ? " listo" : ""}">${ok} de ${reqs.length}</span></h2>
-      <ul class="requisitos">${reqs.map((x) => `<li class="${x.ok ? "ok" : x.bloquea ? "falta" : "opcional"}">
+      <ul class="requisitos">${reqs.map((x) => `<li class="mv-aparece ${x.ok ? "ok" : x.bloquea ? "falta" : "opcional"}">
         <span class="marca-req" aria-hidden="true">${x.ok ? "✓" : x.bloquea ? "!" : "·"}</span>
         <div class="req-cuerpo"><div class="req-titulo">${escapar(x.titulo)} <span class="sutil">· ${escapar(x.norma)}</span></div>
           ${x.ok ? "" : `<div class="req-falta">${escapar(x.falta)}${x.bloquea ? "" : " (no bloquea)"}</div>`}
           ${textoNorma(x) ? `<details class="norma-texto"><summary>Texto de la norma</summary><p>${escapar(textoNorma(x))}</p></details>` : ""}</div>
-        ${x.ok ? "" : `<button class="boton boton-chico" data-ir="${x.ir}">${NOMBRE_IR[x.ir] || "Ir"}</button>`}</li>`).join("")}</ul></section>`;
+        ${x.ok ? "" : `<button class="boton mv-presiona boton-chico" data-ir="${x.ir}">${NOMBRE_IR[x.ir] || "Ir"}</button>`}</li>`).join("")}</ul></section>`;
   }).join("");
-  const avisos = r.avisos.length ? `<section class="tarjeta bloque"><h2>Para revisar <span class="sutil">(no bloquean)</span></h2><ul class="requisitos">${r.avisos.map((a) => `<li class="opcional"><span class="marca-req">·</span><div class="req-cuerpo">${escapar(a.texto)}</div><button class="boton boton-chico" data-ir="${a.ir}">${NOMBRE_IR[a.ir] || "Ir"}</button></li>`).join("")}</ul></section>` : "";
+  const avisos = r.avisos.length ? `<section class="tarjeta bloque"><h2>Para revisar <span class="sutil">(no bloquean)</span></h2><ul class="requisitos">${r.avisos.map((a) => `<li class="opcional"><span class="marca-req">·</span><div class="req-cuerpo">${escapar(a.texto)}</div><button class="boton mv-presiona boton-chico" data-ir="${a.ir}">${NOMBRE_IR[a.ir] || "Ir"}</button></li>`).join("")}</ul></section>` : "";
   const penal = r.ley === "906";
   const faltan = r.requisitos.filter((x) => x.bloquea && !x.ok).length;
   const exportar = `<section class="tarjeta bloque exportar${r.listo ? " listo" : ""}"><h2>Exportar</h2>
       ${r.listo ? `<p class="info-sync">Cumple todos los requisitos. El archivo sale sin cifrar: guárdalo en un lugar seguro y fírmalo antes de radicarlo.</p>`
         : `<p class="texto-alerta">Faltan ${faltan} requisito${faltan === 1 ? "" : "s"}. La exportación se habilita cuando estén todos.</p>`}
       <div class="botones-fila">
-        <button class="boton primario" data-accion="word"${r.listo ? "" : " disabled"}>Descargar Word (.docx)</button>
-        <button class="boton" data-accion="pdf"${r.listo ? "" : " disabled"}>Guardar como PDF</button>
-        <button class="boton fantasma" data-accion="vista-previa">Vista previa</button>
+        <button class="boton mv-presiona primario" data-accion="word"${r.listo ? "" : " disabled"}>Descargar Word (.docx)</button>
+        <button class="boton mv-presiona" data-accion="pdf"${r.listo ? "" : " disabled"}>Guardar como PDF</button>
+        <button class="boton mv-presiona fantasma" data-accion="vista-previa">Vista previa</button>
       </div>
       ${penal ? `<h3 class="subtitulo">Informe base (art. 415)</h3><div class="botones-fila">
-        <button class="boton" data-accion="base-word"${r.listo ? "" : " disabled"}>Informe base en Word</button>
-        <button class="boton" data-accion="base-pdf"${r.listo ? "" : " disabled"}>Informe base en PDF</button></div>` : ""}
+        <button class="boton mv-presiona" data-accion="base-word"${r.listo ? "" : " disabled"}>Informe base en Word</button>
+        <button class="boton mv-presiona" data-accion="base-pdf"${r.listo ? "" : " disabled"}>Informe base en PDF</button></div>` : ""}
       <h3 class="subtitulo">Después de entregarlo</h3>
       <div class="botones-fila">
-        <button class="boton" data-accion="a-casos">${D().casos.some((c) => c.id === dic.id) ? "Actualizar en mis casos" : "Agregar a mis casos"}</button>
-        <button class="boton" data-accion="duplicar">Duplicar como plantilla</button>
-        <button class="boton peligro" data-accion="borrar">Borrar dictamen</button>
+        <button class="boton mv-presiona" data-accion="a-casos">${D().casos.some((c) => c.id === dic.id) ? "Actualizar en mis casos" : "Agregar a mis casos"}</button>
+        <button class="boton mv-presiona" data-accion="duplicar">Duplicar como plantilla</button>
+        <button class="boton mv-presiona peligro" data-accion="borrar">Borrar dictamen</button>
       </div>
       <p class="ayuda">«Agregar a mis casos» lo suma a tu lista del numeral 5 para los próximos dictámenes.</p></section>`;
   return exportar + listaReq + avisos;
@@ -695,23 +730,34 @@ const TEXTO_SYNC = {
   [ESTADOS.ERROR]: "Error",
   [ESTADOS.SIN_CONEXION]: "Sin conexión",
 };
+const CHECK_SYNC = `<svg viewBox="0 0 24 24"><path class="mv-trazo" pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 function pintarEstadoSync(e, mensaje) {
   const b = $("#boton-sync");
+  // Check que se dibuja (efecto 12) cada vez que termina de sincronizar.
+  if (e === ESTADOS.SINCRONIZADO && b.dataset.estado !== e) $(".check-sync", b).innerHTML = CHECK_SYNC;
   b.dataset.estado = e;
   $(".texto", b).textContent = TEXTO_SYNC[e] || e;
   b.title = mensaje || TEXTO_SYNC[e] || "";
-  const avisos = $("#avisos");
+  let html = "";
   if (e === ESTADOS.ERROR) {
-    avisos.innerHTML = `<div class="aviso alerta"><p><b>No se pudo sincronizar.</b> ${escapar(mensaje)} Todo sigue guardado en este dispositivo.</p>
-      <button class="boton" data-accion-app="reintentar">Reintentar</button></div>`;
+    html = `<div class="aviso alerta mv-aviso"><p><b>No se pudo sincronizar.</b> ${escapar(mensaje)} Todo sigue guardado en este dispositivo.</p>
+      <button class="boton mv-presiona" data-accion-app="reintentar">Reintentar</button></div>`;
   } else if (e === ESTADOS.BLOQUEADO) {
-    avisos.innerHTML = `<div class="aviso alerta"><p>${escapar(mensaje || "Escribe tu contraseña de cifrado para sincronizar en este dispositivo.")}</p>
-      <button class="boton primario" data-accion-app="desbloquear">Escribir contraseña</button></div>`;
+    html = `<div class="aviso alerta mv-aviso"><p>${escapar(mensaje || "Escribe tu contraseña de cifrado para sincronizar en este dispositivo.")}</p>
+      <button class="boton mv-presiona primario" data-accion-app="desbloquear">Escribir contraseña</button></div>`;
   } else if (e === ESTADOS.SIN_CONFIGURAR && !preferencia("aviso-sync-oculto", false) && D()?.dictamenes.length) {
-    avisos.innerHTML = `<div class="aviso"><p>Tus dictámenes están solo en este dispositivo. Conecta tu repo privado de GitHub para tenerlos cifrados también en el PC o el celular.</p>
-      <button class="boton primario" data-accion-app="conectar">Conectar</button>
-      <button class="boton fantasma" data-accion-app="ocultar-aviso-sync">Después</button></div>`;
-  } else avisos.innerHTML = "";
+    html = `<div class="aviso mv-aviso"><p>Tus dictámenes están solo en este dispositivo. Conecta tu repo privado de GitHub para tenerlos cifrados también en el PC o el celular.</p>
+      <button class="boton mv-presiona primario" data-accion-app="conectar">Conectar</button>
+      <button class="boton mv-presiona fantasma" data-accion-app="ocultar-aviso-sync">Después</button></div>`;
+  }
+  // Solo se repinta si cambió, para que el aviso no vuelva a entrar con cada cambio de estado (efecto 6).
+  const avisos = $("#avisos");
+  if (avisos.dataset.html !== html) {
+    avisos.dataset.html = html;
+    const viejo = avisos.firstElementChild;
+    if (!html && viejo && Mv()) Mv().quitar(viejo);
+    else avisos.innerHTML = html;
+  }
   if ($("#dialogo-ajustes").open) pintarAjustesSync();
 }
 function pintarRed() { $("#sin-red").classList.toggle("oculto", navigator.onLine); }
@@ -720,16 +766,17 @@ window.addEventListener("offline", pintarRed);
 
 // ---------- toast ----------
 let temporizadorToast;
+const quitarToast = (t) => { if (Mv()) Mv().quitar(t); else t.remove(); };
 function mostrarToast(texto, { deshacer = null } = {}) {
   document.querySelector(".toast")?.remove();
   const t = document.createElement("div");
-  t.className = "toast";
+  t.className = "toast mv-aviso";
   t.setAttribute("role", "status");
   t.innerHTML = `<span>${escapar(texto)}</span>${deshacer ? `<button>Deshacer</button>` : ""}`;
-  if (deshacer) $("button", t).onclick = () => { deshacer(); t.remove(); };
+  if (deshacer) $("button", t).onclick = () => { deshacer(); quitarToast(t); };
   (document.querySelector("dialog[open]") || document.body).append(t);
   clearTimeout(temporizadorToast);
-  temporizadorToast = setTimeout(() => t.remove(), deshacer ? 6000 : 4500);
+  temporizadorToast = setTimeout(() => quitarToast(t), deshacer ? 6000 : 4500);
 }
 
 // ---------- acciones generales ----------
@@ -742,7 +789,13 @@ document.addEventListener("click", (e) => {
       case "olvidar-clave":
         if (confirm("¿Olvidar la contraseña en este dispositivo? Se pedirá otra vez al sincronizar.")) sync.olvidarContrasena();
         break;
-      case "ocultar-aviso-sync": guardarPreferencia("aviso-sync-oculto", true); $("#avisos").innerHTML = ""; break;
+      case "ocultar-aviso-sync": {
+        guardarPreferencia("aviso-sync-oculto", true);
+        const avisos = $("#avisos"), el = avisos.firstElementChild;
+        avisos.dataset.html = "";
+        if (el && Mv()) Mv().quitar(el); else avisos.innerHTML = "";
+        break;
+      }
       case "desconectar":
         if (confirm("¿Desconectar este dispositivo de GitHub? Todo sigue aquí y en GitHub; solo deja de sincronizar.")) sync.desconectar();
         break;
@@ -773,23 +826,33 @@ $("#casilla-discreto").addEventListener("change", (e) => { D().ajustes.discreto 
 function pintarAjustesApariencia() {
   const a = D().ajustes;
   for (const b of $("#opciones-tema").children) b.setAttribute("aria-pressed", String(b.dataset.tema === temaDispositivo()));
-  $("#opciones-estilo").innerHTML = ESTILOS.map((x) => `<button type="button" class="estilo-opcion" data-estilo="${x.id}" aria-pressed="${x.id === a.estilo}">
+  $("#opciones-estilo").innerHTML = ESTILOS.map((x) => `<button type="button" class="estilo-opcion mv-vivo" data-estilo="${x.id}" aria-pressed="${x.id === a.estilo}">
     <span class="mini" style="background:${x.muestra[0]}" aria-hidden="true"><i style="background:${x.muestra[1]}"></i><i style="background:${x.muestra[2]}"></i><i style="background:${x.muestra[3]}"></i></span>
     <span class="nombre-estilo" style="font-family:${x.letra};font-weight:${x.peso}">${x.nombre}</span></button>`).join("");
+  // Tono (solo con Sobrio) y Movimiento: vienen de la base común (js/apariencia.js).
+  const ap = window.Apariencia;
+  $("#fila-tono").classList.toggle("oculto", !ap || a.estilo !== "sobrio");
+  if (ap) {
+    ap.pintarTonos($("#opciones-tono"), () => setTimeout(aplicarApariencia, 120)); // tras el círculo: lee el fondo nuevo
+    ap.pintarMovimiento($("#opciones-movimiento"));
+  }
 }
+// Cambio de estilo o modo con el círculo que se abre desde el botón (efecto 11).
+function cambiarConCirculo(e, cambio) { if (Mv()) Mv().cambiarTema(e, cambio); else cambio(); }
 $("#opciones-tema").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tema]");
   if (!b) return;
   try { localStorage.setItem(K_TEMA, b.dataset.tema); } catch {}
-  aplicarApariencia();
+  cambiarConCirculo(e, aplicarApariencia);
   pintarAjustesApariencia();
 });
 $("#opciones-estilo").addEventListener("click", (e) => {
   const b = e.target.closest("[data-estilo]");
   if (!b) return;
   D().ajustes.estilo = b.dataset.estilo;
-  aplicarApariencia();
+  cambiarConCirculo(e, aplicarApariencia);
   pintarAjustesApariencia();
+  $(`#opciones-estilo [data-estilo="${b.dataset.estilo}"]`)?.focus();
   guardar();
 });
 
@@ -799,17 +862,17 @@ function pintarAjustesSync() {
   const botones = $("#botones-sync");
   if (!c) {
     info.textContent = "No está conectada. Tus dictámenes viven solo en este dispositivo.";
-    botones.innerHTML = `<button class="boton primario" data-accion-app="conectar">Conectar con GitHub</button>`;
+    botones.innerHTML = `<button class="boton mv-presiona primario" data-accion-app="conectar">Conectar con GitHub</button>`;
     return;
   }
   const cuandoSync = sync.ultimaSincronizacion ? new Date(sync.ultimaSincronizacion).toLocaleString("es-CO") : "aún no";
   info.innerHTML = `Conectada a <code>${escapar(c.usuario)}/${escapar(c.repo)}</code> · ${escapar(TEXTO_SYNC[sync.estado])} · última revisión: ${escapar(cuandoSync)}`;
   botones.innerHTML = `
-    <button class="boton" data-accion-app="sincronizar-ya">Sincronizar ahora</button>
-    ${sync.estado === ESTADOS.BLOQUEADO ? `<button class="boton" data-accion-app="desbloquear">Escribir contraseña</button>` : ""}
-    <button class="boton" data-accion-app="conectar">Cambiar conexión</button>
-    <button class="boton" data-accion-app="olvidar-clave">Olvidar contraseña aquí</button>
-    <button class="boton peligro" data-accion-app="desconectar">Desconectar</button>`;
+    <button class="boton mv-presiona" data-accion-app="sincronizar-ya">Sincronizar ahora</button>
+    ${sync.estado === ESTADOS.BLOQUEADO ? `<button class="boton mv-presiona" data-accion-app="desbloquear">Escribir contraseña</button>` : ""}
+    <button class="boton mv-presiona" data-accion-app="conectar">Cambiar conexión</button>
+    <button class="boton mv-presiona" data-accion-app="olvidar-clave">Olvidar contraseña aquí</button>
+    <button class="boton mv-presiona peligro" data-accion-app="desconectar">Desconectar</button>`;
 }
 
 function abrirConectar() {

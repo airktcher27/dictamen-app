@@ -1,6 +1,6 @@
 // Núcleo compartido: versión, estado y utilidades pequeñas.
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 export const ESQUEMA = 1;
 
 export const estado = { datos: null };

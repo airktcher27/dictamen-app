@@ -2,7 +2,7 @@
 
 Asistente para escribir dictámenes periciales psicológicos. Te guía por pasos (caso, método, informe, documentos y declaraciones) y **no deja exportar a Word o PDF hasta que el dictamen cumple el artículo 226 del Código General del Proceso**. En procesos penales revisa además la Ley 906 de 2004 (arts. 405, 408, 413, 415, 417 y 420) y genera el informe base de la opinión pericial.
 
-Es parte de las "Apps de Mateo": HTML sin compilación, publicada en GitHub Pages, con los estilos Sereno, Daylight, Panel, Gatitos y Tinta en claro, oscuro y negro, y datos cifrados en un repo privado.
+Es parte de las "Apps de Mateo": HTML sin compilación, publicada en GitHub Pages, con los estilos Sereno, Daylight, Panel, Gatitos, Tinta y Sobrio (12 tonos) en claro, oscuro y negro, efectos de movimiento (Ajustes → Movimiento: según el sistema, completo, suave o apagado) y datos cifrados en un repo privado. El tema Sobrio y el movimiento vienen de la base común `diseno-apps` (`css/temas.css`, `css/movimiento.css`, `css/fuentes-sobrio.css`, `js/apariencia.js`, `js/movimiento.js` y `fuentes/`): no se editan aquí.
 
 ## Qué hace
 
