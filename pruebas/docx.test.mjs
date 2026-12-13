@@ -45,3 +45,14 @@ test("informe base y HTML de impresión", () => {
   assert.ok(JSON.stringify(armarInformeBase(d, dic)).includes("artículo 415"));
   assert.ok(aHTML(armarInforme(d, dic)).includes("<table"));
 });
+
+test("la firma no muestra «false» si falta el documento o la tarjeta", () => {
+  for (const armar of [armarInforme, armarInformeBase]) {
+    const { d, dic } = datosCompletos();
+    d.perito.documento = ""; d.perito.tarjeta = "";
+    const firma = armar(d, dic).find((x) => x.t === "firma");
+    assert.ok(firma, "hay bloque de firma");
+    assert.ok(!firma.lineas.some((l) => l === false || String(l) === "false"), JSON.stringify(firma.lineas));
+    assert.ok(!aHTML(armar(d, dic)).includes(">false<"));
+  }
+});

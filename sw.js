@@ -1,5 +1,5 @@
 // Dictamen · service worker: la app abre sin internet. Los datos viven en IndexedDB, no aquí.
-const VERSION = "dictamen-v0.2.0";
+const VERSION = "dictamen-v0.2.1";
 const ARCHIVOS = [
   "./", "index.html", "manifest.webmanifest",
   "css/temas.css", "css/base.css", "css/dictamen.css", "css/gatitos.css",

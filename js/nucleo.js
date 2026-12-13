@@ -1,6 +1,6 @@
 // Núcleo compartido: versión, estado y utilidades pequeñas.
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.2.1";
 export const ESQUEMA = 1;
 
 export const estado = { datos: null };
@@ -14,7 +14,7 @@ export function escapar(texto) {
   return String(texto ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 export const normalizar = (t) => String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
-export const lleno = (t) => String(t ?? "").trim().length > 0;
+export const lleno = (t) => t !== false && String(t ?? "").trim().length > 0;
 
 export function preferencia(clave, porDefecto) {
   try {
